@@ -1,7 +1,7 @@
 // 系统注册码编解码（纯函数，无数据库依赖）
 // 格式：GKL1.<base64url(iv)>.<base64url(ciphertext)>.<base64url(hmac)>
 // 算法：HMAC-SHA256 派生密钥 + AES-256-CBC/PKCS7 + HMAC-SHA256（Encrypt-then-MAC）
-// 与独立授权工具 apikey授权管理/src/LicenseCrypto.cs 保持字节级一致
+// 与授权工具 LicenseCrypto.cs 保持字节级一致
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 
 export const LICENSE_PREFIX = 'GKL1';
 export const LICENSE_PLAN = 'VIP（AI助学）';
-export const LICENSE_CONTACT = Object.freeze({ name: '吴兵', phones: ['13520011319', '17611186113'] });
-export const LICENSE_REQUIRED_MESSAGE = '请联系项目作者（吴兵，13520011319、17611186113）获取注册码';
+export const LICENSE_CONTACT = Object.freeze({ name: '乐呵', phones: ['13520011319', '17611186113'] });
+export const LICENSE_REQUIRED_MESSAGE = '请联系项目作者（乐呵，13520011319、17611186113）获取注册码';
 
 // 仅用于本机授权校验的共享密钥；授权工具与网站必须保持一致。
 // 出于安全考虑，密钥不再硬编码在仓库源码中：优先读取环境变量 GKCHEM_LICENSE_SECRET，
