@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ResponsiveContainer, BarChart, Bar, XAxis, Tooltip, CartesianGrid } from 'recharts';
-import { ArrowRight, BookOpen, CheckCircle2, Clock3, Flame, RotateCcw, Sparkles, Swords, Target, Trophy, Zap, ChevronRight, CalendarCheck, Plus, Circle, Layers, Flag, Share2, Shield } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, Clock3, Flame, RotateCcw, Sparkles, Swords, Target, Trophy, Zap, ChevronRight, CalendarCheck, Plus, Circle, Layers, Flag, Share2, Shield, Timer } from 'lucide-react';
 import { apiGet, apiPut, greeting, todayLabel, pct } from '../api';
 import { useAuth } from '../auth';
 import { Bar as MiniBar, Loading, Ring, Stars, StatusDot, useToast } from '../components/ui';
+import { PetAvatar } from '../components/PetDock';
 import TodayPoster from '../components/TodayPoster';
 
 const ICONS: Record<string, any> = { review: RotateCcw, learn: BookOpen, practice: Swords, 'daily-real': Target };
@@ -16,11 +17,12 @@ export default function TodayPage() {
   const [today, setToday] = useState<any>(null);
   const [stats, setStats] = useState<any>(null);
   const [planData, setPlanData] = useState<any>(null);
+  const [pet, setPet] = useState<any>(null);
   const [err, setErr] = useState('');
   const [posterOpen, setPosterOpen] = useState(false);
 
   useEffect(() => {
-    Promise.all([apiGet('/api/today'), apiGet('/api/stats'), apiGet('/api/plan').catch(() => null)]).then(([t, s, p]) => { setToday(t); setStats(s); setPlanData(p); }).catch((e) => setErr(e.message));
+    Promise.all([apiGet('/api/today'), apiGet('/api/stats'), apiGet('/api/plan').catch(() => null), apiGet('/api/pet').catch(() => null)]).then(([t, s, p, petInfo]) => { setToday(t); setStats(s); setPlanData(p); setPet(petInfo); }).catch((e) => setErr(e.message));
   }, []);
 
   const togglePlanTask = async (t: any) => {
@@ -138,6 +140,33 @@ export default function TodayPage() {
           <span><span className="qa-title">今日战报</span><span className="qa-sub">生成分享图 · 打印 / 下载</span></span>
         </button>
       </div>
+
+      {pet && (
+        <div className="pet-home-card mt-4">
+          <div className="pet-home-avatar">
+            <PetAvatar stage={pet.stage?.index ?? 0} mood={pet.mood || 'study'} size={108} />
+          </div>
+          <div className="pet-home-main">
+            <div className="pet-home-top">
+              <span className="pet-home-name">{pet.name || '小生'}</span>
+              <span className="badge badge-green">{pet.stage?.emoji} {pet.stage?.name || '萌芽小生'}</span>
+              <span className="tiny muted">Lv.{pet.level ?? 1}</span>
+            </div>
+            <div className="pet-home-bubble">{pet.line || '今天也一起加油吧～'}</div>
+            <div className="pet-home-meta">
+              今日专注 <strong>{pet.todaySessions ?? 0}</strong> 次 · <strong>{pet.todayMinutes ?? 0}</strong> 分钟 · 每专注 1 分钟 +1 成长值
+              {pet.nextStage ? ` · 再专注 ${pet.xpToNext} 分钟进化为「${pet.nextStage.name}」` : ' · 已进化到最高形态'}
+            </div>
+            <div className="pet-home-bar"><div className="bar" style={{ height: 7 }}><div className="bar-fill" style={{ width: `${Math.round((pet.progress || 0) * 100)}%`, background: 'linear-gradient(90deg,#57b184,#2f7a59)' }} /></div></div>
+          </div>
+          <div className="pet-home-actions">
+            <button className="btn btn-primary btn-sm" onClick={() => window.dispatchEvent(new CustomEvent('pet:open'))}>
+              <Timer size={15} /> 打开番茄钟
+            </button>
+            <div className="tiny muted">专注 25′ · 小憩 5′ · 长休 15′</div>
+          </div>
+        </div>
+      )}
 
       <div className="mt-4 card-title" style={{ marginBottom: 10 }}>今日四环 <span className="small muted" style={{ fontWeight: 400 }}>· 每一环都对应确定的收获</span></div>
       <div className="task-list">

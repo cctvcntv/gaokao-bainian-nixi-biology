@@ -99,6 +99,13 @@ const pages = [
 ];
 for (const [p, f] of pages) { await navigate(`${BASE}${p}`, 1500); await shot(f); }
 
+// 陪学小生 · 番茄时钟：先记一次 25 分钟专注，再打开面板截图
+await fetch(`${BASE}/api/pet/focus`, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify({ minutes: 25, mode: 'focus', kpId: 'kp-photosynthesis' }) });
+await navigate(`${BASE}/`, 1500);
+await send('Runtime.evaluate', { expression: "document.querySelector('.pet-home-actions button')?.click()" });
+await sleep(1000);
+await shot('19-pet-pomodoro.jpg');
+
 // 示意图与移动端
 await metrics(760, 440, false);
 await navigate(`${BASE}/diagrams/kp-photosynthesis.svg`, 900);

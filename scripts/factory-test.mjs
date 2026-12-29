@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import net from 'node:net';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -19,6 +20,12 @@ function ok(cond, name, extra = '') {
   else { fail++; fails.push(name); console.log(`  ✗ ${name}${extra ? ` — ${extra}` : ''}`); }
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// 让系统分配一个空闲端口，避免与同机其他科目/服务端口冲突
+const freePort = () => new Promise((resolve, reject) => {
+  const s = net.createServer();
+  s.on('error', reject);
+  s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); });
+});
 function makeClient() {
   let cookie = '';
   return {
@@ -200,10 +207,11 @@ console.log('\n== 在线更新 / 离线更新 / 回滚 ==');
   // 生成下一个补丁版本的测试更新包并启动局域网更新源
   const mk = spawnSync(process.execPath, ['--no-warnings', path.join(ROOT, 'scripts', 'make-update-package.mjs'), '--out', updDir, '--version', NEXT_VERSION, '--notes', '出厂测试更新包：五地区 + 初高衔接 + 备份恢复 + 在线更新（生物）'], { encoding: 'utf8' });
   ok(mk.status === 0 && fs.existsSync(path.join(updDir, 'latest.json')), `生成 ${NEXT_VERSION} 更新包与 latest.json`);
-  const srv = spawn(process.execPath, ['--no-warnings', path.join(ROOT, 'scripts', 'serve-updates.mjs'), updDir, '8792'], { stdio: 'ignore', windowsHide: true });
+  const updPort = await freePort();
+  const srv = spawn(process.execPath, ['--no-warnings', path.join(ROOT, 'scripts', 'serve-updates.mjs'), updDir, String(updPort)], { stdio: 'ignore', windowsHide: true });
   await sleep(1200);
   const c = users.beijing.client;
-  const manifestUrl = 'http://127.0.0.1:8792/latest.json';
+  const manifestUrl = `http://127.0.0.1:${updPort}/latest.json`;
   const cfg = await c.put('/api/update/config', { manifestUrl });
   ok(cfg.status === 200 && cfg.data.config?.manifestUrl === manifestUrl, '保存在线更新源');
   const chk = await c.get('/api/update/check');
